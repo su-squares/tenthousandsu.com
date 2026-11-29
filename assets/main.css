@@ -962,8 +962,22 @@ a:active {
 }
 
 .mint-count.is-over,
+.mint-note.is-bad,
+.mint-note.is-ok {
+  background-color: #2d3c96;
+  box-decoration-break: clone;
+  padding: 0 0.25rem;
+}
+
+.mint-count.is-over,
 .mint-note.is-bad {
   color: #ffb0b0;
+}
+
+.mint-note.is-bad,
+.mint-note.is-ok {
+  width: fit-content;
+  max-width: 100%;
 }
 
 .mint-note.is-ok {
