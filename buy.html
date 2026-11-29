@@ -529,6 +529,11 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       imageFile.addEventListener("change", async () => {
         const file = imageFile.files && imageFile.files[0];
         if (!file) return;
+        if (file.type && file.type !== "image/png" && file.type !== "image/jpeg" && file.type !== "image/gif") {
+          imageFile.value = "";
+          alert("Image must be PNG, JPEG, or GIF.");
+          return;
+        }
         const generation = ++imageGeneration;
         imagePending = true;
         imagePixelsHex = "";

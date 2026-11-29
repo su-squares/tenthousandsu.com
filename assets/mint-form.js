@@ -113,8 +113,25 @@ function pngHasAnimationControl(bytes) {
   return false;
 }
 
-// GIF and APNG can report a single 10×10 bitmap after the browser picks one
-// frame. Count the frames in the file instead of the decoded bitmap.
+function webpIsAnimated(bytes) {
+  if (bytes.length < 12) return false;
+  if (bytes[0] !== 0x52 || bytes[1] !== 0x49 || bytes[2] !== 0x46 || bytes[3] !== 0x46) return false;
+  if (bytes[8] !== 0x57 || bytes[9] !== 0x45 || bytes[10] !== 0x42 || bytes[11] !== 0x50) return false;
+  let offset = 12;
+  while (offset + 8 <= bytes.length) {
+    const type = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+    const size = bytes[offset + 4] | (bytes[offset + 5] << 8) | (bytes[offset + 6] << 16) | (bytes[offset + 7] << 24);
+    if (type === "ANIM") return true;
+    if (type === "VP8X" && size >= 1 && (bytes[offset + 8] & 2) !== 0) return true;
+    const next = offset + 8 + size + (size & 1);
+    if (next <= offset || next > bytes.length) break;
+    offset = next;
+  }
+  return false;
+}
+
+// GIF, APNG, and animated WebP can report a single 10×10 bitmap after the
+// browser picks one frame. Count the frames in the file instead of the decoded bitmap.
 export function imageIsAnimated(bytes) {
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (data.length >= 6 && data[0] === 0x47 && data[1] === 0x49 && data[2] === 0x46) {
@@ -128,6 +145,9 @@ export function imageIsAnimated(bytes) {
     data[3] === 0x47
   ) {
     return pngHasAnimationControl(data);
+  }
+  if (data.length >= 12 && data[0] === 0x52 && data[1] === 0x49 && data[2] === 0x46 && data[3] === 0x46) {
+    return webpIsAnimated(data);
   }
   return false;
 }
