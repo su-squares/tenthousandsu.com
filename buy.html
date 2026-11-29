@@ -138,6 +138,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       }
     ];
 
+    let ownershipKnown = false;
     let imagePixelsHex = "";
     let lastImageHex = "";
     let imageGeneration = 0;
@@ -242,7 +243,8 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
 
     function syncButtons() {
       for (const ui of rowUi.values()) {
-        ui.mintButton.disabled = busy || ui.minted;
+        ui.mintButton.disabled = busy || ui.minted || !ownershipKnown;
+        ui.mintButton.title = ownershipKnown ? "" : "Checking ownership";
         ui.personalizeButton.disabled = busy || !ui.minted;
         ui.personalizeButton.title = ui.minted ? "" : "Available after minting";
       }
@@ -437,7 +439,9 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         const ui = { mintButton, personalizeButton, status, minted: false, receiptHash: "" };
         rowUi.set(squareId, ui);
         mintButton.addEventListener("click", () => {
+          if (ui.minted) return;
           connectThen(() => {
+            if (ui.minted) return;
             sendTransaction(ui, () => writeContract(wagmiConfig, {
               address: mainContractAddress,
               abi: mainContractABI,
@@ -569,7 +573,11 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       });
       walletReady = setupWallet();
       buildRows();
-      restoreMintedSquares();
+      syncButtons();
+      restoreMintedSquares().finally(() => {
+        ownershipKnown = true;
+        syncButtons();
+      });
       connectWalletButton.addEventListener("click", async () => {
         try {
           await walletReady;
