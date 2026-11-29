@@ -17,7 +17,11 @@ export function parseSquareNumbers(search) {
   if (params.has("square")) {
     source = params.get("square") ?? "";
   } else if (query && !query.includes("=")) {
-    source = decodeURIComponent(query);
+    try {
+      source = decodeURIComponent(query);
+    } catch (error) {
+      return [];
+    }
   } else {
     return [];
   }
