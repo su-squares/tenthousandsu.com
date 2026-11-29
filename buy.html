@@ -292,13 +292,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       advancedText.value = squareNumbers
         .map((squareId) => `${squareId}\t${titleInput.value}\t${urlInput.value}\t${pixels}`)
         .join("\n");
-      const batch = currentBatch();
-      if (batch.ok) {
-        showAdvancedNote(batch);
-        return;
-      }
-      advancedNote.textContent = "";
-      advancedNote.classList.remove("is-ok", "is-bad");
+      showAdvancedNote(currentBatch());
     }
 
     function setAdvancedOpen(open) {
