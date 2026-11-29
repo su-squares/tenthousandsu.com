@@ -95,6 +95,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       parseSquareNumbers,
       pixelsToHex,
       randomGradient,
+      refreshAdvancedPixels,
       squareIsMinted,
       utf8Bytes,
       validateBatch,
@@ -179,10 +180,16 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     }
 
     function showImage(hex) {
+      const previousHex = lastImageHex;
       lastImageHex = hex;
       imagePixelsHex = hex;
       imagePending = false;
       paintHex(hex);
+      if (!advancedOpen || previousHex === hex) return;
+      const updated = refreshAdvancedPixels(advancedText.value, previousHex, hex);
+      if (updated === advancedText.value) return;
+      advancedText.value = updated;
+      advancedText.dispatchEvent(new Event("input"));
     }
 
     function rollImage() {
@@ -274,8 +281,9 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     }
 
     function seedAdvanced() {
+      const pixels = imagePixelsHex || lastImageHex;
       advancedText.value = squareNumbers
-        .map((squareId) => `${squareId}\t${titleInput.value}\t${urlInput.value}\t${imagePixelsHex}`)
+        .map((squareId) => `${squareId}\t${titleInput.value}\t${urlInput.value}\t${pixels}`)
         .join("\n");
       advancedText.dispatchEvent(new Event("input"));
     }

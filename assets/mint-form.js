@@ -202,6 +202,24 @@ export function randomGradient(random = Math.random) {
   return { hueA, hueB, colorA, colorB, direction, pixels, hex: pixelsToHex(pixels) };
 }
 
+// While an upload is in flight the live pixels are cleared. Advanced rows
+// keep the previous image, then take the accepted image unless that cell was edited.
+export function refreshAdvancedPixels(text, previousHex, nextHex) {
+  const previous = String(previousHex || "").trim().toLowerCase();
+  const lines = String(text).split("\n");
+  let changed = false;
+  const nextLines = lines.map((line) => {
+    const cols = line.split("\t");
+    if (cols.length !== 4) return line;
+    const pixels = cols[3].trim().toLowerCase();
+    if (pixels !== "" && pixels !== previous) return line;
+    cols[3] = nextHex;
+    changed = true;
+    return cols.join("\t");
+  });
+  return changed ? nextLines.join("\n") : text;
+}
+
 export function validateBatch(text, squareNumbers) {
   const trimmed = text.trim();
   if (!trimmed) {
