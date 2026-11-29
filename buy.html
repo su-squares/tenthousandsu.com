@@ -378,7 +378,15 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       showPending(ui.status);
       try {
         const hash = await send();
-        const receipt = await waitForTransactionReceipt(wagmiConfig, { hash });
+        let replacementReason = "";
+        const receipt = await waitForTransactionReceipt(wagmiConfig, {
+          hash,
+          onReplaced(replacement) {
+            replacementReason = replacement.reason;
+          },
+        });
+        if (replacementReason === "cancelled") throw new Error("The transaction was cancelled.");
+        if (replacementReason === "replaced") throw new Error("The transaction was replaced.");
         const receiptId = receipt.transactionHash || hash;
         ui.receiptHash = receiptId;
         showReceipt(ui.status, receiptId);
