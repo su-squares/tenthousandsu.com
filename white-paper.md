@@ -28,7 +28,7 @@ We pay homage to [The Million Dollar Homepage](http://milliondollarhomepage.com/
 
 ## How does it work?
 
-1. [Purchase a Su Square](/buy) and keep it in your Ethereum wallet.
+1. On [the homepage](/), click an available Square to mint it, and keep it in your Ethereum wallet.
 2. Upload your image, text and hyperlink onto your square, it shows on [the homepage](/) within one **hour**.
 
 Su Squares is an [**ERC-721 Deed**](https://eips.ethereum.org/EIPS/eip-721) that trades on the Ethereum blockchain. A specially-crafted smart contract ensures exclusive and secure ownership of your Squares. Nobody, even Su, can take back a square that you own. The Su Squares project [hosted multiple public bug bounties](https://github.com/su-squares/ethereum-contract) to pay anybody that could find any problem with the smart contract.

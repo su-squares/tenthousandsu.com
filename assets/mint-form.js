@@ -1,0 +1,174 @@
+// HUE is the exclusive maximum hue. Each color gets a hue chosen from
+// 0 up to HUE, at full saturation. "/" runs from the top right to the
+// bottom left. "\" runs from the top left to the bottom right.
+export const HUE = 360;
+
+export const HIDE_ADVANCED_CONFIRM = "Are you sure you want to proceed? This will replace any advanced options with the simple input process.";
+
+export function mintHeadline(squareNumbers) {
+  if (squareNumbers.length === 1) return `Mint square #${squareNumbers[0]}`;
+  return `Mint ${squareNumbers.length} squares`;
+}
+
+export function parseSquareNumbers(search) {
+  const query = search.startsWith("?") ? search.slice(1) : search;
+  const params = new URLSearchParams(search.startsWith("?") ? search : `?${search}`);
+  let source = "";
+  if (params.has("square")) {
+    source = params.get("square") ?? "";
+  } else if (query && !query.includes("=")) {
+    source = decodeURIComponent(query);
+  } else {
+    return [];
+  }
+  if (source.trim() === "") return [];
+  const numbers = [];
+  const seen = new Set();
+  for (const token of source.split(",")) {
+    const part = token.trim();
+    if (!part) continue;
+    if (!/^[0-9]+$/.test(part)) return [];
+    const value = Number(part);
+    if (!Number.isInteger(value) || value < 1 || value > 10000) return [];
+    if (seen.has(value)) continue;
+    seen.add(value);
+    numbers.push(value);
+  }
+  return numbers;
+}
+
+export function utf8Bytes(value) {
+  return new TextEncoder().encode(value).length;
+}
+
+export function hslToRgb(hue, saturation, lightness) {
+  const wrapped = ((hue % 360) + 360) % 360;
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const hp = wrapped / 60;
+  const x = chroma * (1 - Math.abs(hp % 2 - 1));
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  if (hp < 1) {
+    red = chroma;
+    green = x;
+  } else if (hp < 2) {
+    red = x;
+    green = chroma;
+  } else if (hp < 3) {
+    green = chroma;
+    blue = x;
+  } else if (hp < 4) {
+    green = x;
+    blue = chroma;
+  } else if (hp < 5) {
+    red = x;
+    blue = chroma;
+  } else {
+    red = chroma;
+    blue = x;
+  }
+  const match = lightness - chroma / 2;
+  return [
+    Math.round((red + match) * 255),
+    Math.round((green + match) * 255),
+    Math.round((blue + match) * 255),
+  ];
+}
+
+export function gradientPixels(colorA, colorB, direction) {
+  const pixels = [];
+  for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 10; x++) {
+      const t = direction === "/" ? ((9 - x) + y) / 18 : (x + y) / 18;
+      pixels.push([
+        Math.round(colorA[0] + (colorB[0] - colorA[0]) * t),
+        Math.round(colorA[1] + (colorB[1] - colorA[1]) * t),
+        Math.round(colorA[2] + (colorB[2] - colorA[2]) * t),
+      ]);
+    }
+  }
+  return pixels;
+}
+
+export function pixelsToHex(pixels) {
+  let hex = "0x";
+  for (const [red, green, blue] of pixels) {
+    hex += red.toString(16).padStart(2, "0");
+    hex += green.toString(16).padStart(2, "0");
+    hex += blue.toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+export function randomGradient(random = Math.random) {
+  const hueA = Math.floor(random() * HUE);
+  const hueB = Math.floor(random() * HUE);
+  const colorA = hslToRgb(hueA, 1, 0.5);
+  const colorB = hslToRgb(hueB, 1, 0.5);
+  const direction = random() < 0.5 ? "/" : "\\";
+  const pixels = gradientPixels(colorA, colorB, direction);
+  return { hueA, hueB, colorA, colorB, direction, pixels, hex: pixelsToHex(pixels) };
+}
+
+export function validateBatch(text, squareNumbers) {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return { ok: false, message: "Enter one line for each square." };
+  }
+  const lines = trimmed.split(/\r\n|\n|\r/);
+  const expected = squareNumbers.map(Number);
+  const expectedSet = new Set(expected);
+  const seen = new Map();
+  for (let i = 0; i < lines.length; i++) {
+    const row = i + 1;
+    const cols = lines[i].split("\t");
+    if (cols.length !== 4) {
+      return { ok: false, message: `Row ${row} has ${cols.length} columns, expecting 4.` };
+    }
+    const [squareText, title, url, pixelHex] = cols;
+    if (!/^[0-9]+$/.test(squareText.trim())) {
+      return { ok: false, message: `Row ${row} has an invalid square number.` };
+    }
+    const squareId = Number(squareText);
+    if (!expectedSet.has(squareId)) {
+      return { ok: false, message: `Row ${row} lists square ${squareId}, which is not on this page.` };
+    }
+    if (seen.has(squareId)) {
+      return { ok: false, message: `Row ${row} repeats square ${squareId}.` };
+    }
+    const titleBytes = utf8Bytes(title);
+    if (titleBytes < 1) {
+      return { ok: false, message: `Row ${row} is missing a title.` };
+    }
+    if (titleBytes > 64) {
+      return { ok: false, message: `Row ${row} title is longer than 64 bytes.` };
+    }
+    const urlBytes = utf8Bytes(url);
+    if (urlBytes < 1) {
+      return { ok: false, message: `Row ${row} is missing a URL.` };
+    }
+    if (urlBytes > 96) {
+      return { ok: false, message: `Row ${row} URL is longer than 96 bytes.` };
+    }
+    if (!/^0x[0-9a-fA-F]{600}$/.test(pixelHex.trim())) {
+      return { ok: false, message: `Row ${row} pixel data must be 0x and 600 hex characters.` };
+    }
+    seen.set(squareId, {
+      squareId,
+      rgbData: pixelHex.trim(),
+      title,
+      href: url,
+    });
+  }
+  const missing = expected.filter((id) => !seen.has(id));
+  if (missing.length) {
+    return { ok: false, message: `Missing square ${missing.join(", ")}.` };
+  }
+  const count = expected.length;
+  return {
+    ok: true,
+    message: `Ready to personalize ${count} ${count === 1 ? "square" : "squares"}.`,
+    byId: seen,
+  };
+}

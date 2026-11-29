@@ -903,3 +903,153 @@ a:active {
     line-height: 1.9rem;
   }
 }
+
+.mint-page article.lead {
+  gap: 0.75rem;
+}
+
+.mint-sheet {
+  display: grid;
+  grid-template-columns: minmax(13ch, 3fr) minmax(0, 9fr);
+  column-gap: 1rem;
+  row-gap: 0.75rem;
+  align-items: start;
+  width: 100%;
+}
+
+.mint-row {
+  display: contents;
+}
+
+.mint-row[hidden] {
+  display: none;
+}
+
+.mint-label {
+  font-weight: 700;
+  padding-top: 0.45rem;
+  white-space: nowrap;
+}
+
+.mint-control {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.mint-inline,
+.mint-image-line,
+.mint-advanced-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.mint-page .mint-inline input[type="text"] {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+}
+
+.mint-count {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mint-count.is-over,
+.mint-note.is-bad {
+  color: #ffb0b0;
+}
+
+.mint-note.is-ok {
+  color: #c8ff9a;
+}
+
+.mint-note,
+.mint-hint,
+.mint-help,
+.mint-format,
+.mint-aside {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.mint-page #image-preview {
+  width: 100px;
+  height: 100px;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+  background: #fff;
+  border: 1px solid #ffd700;
+}
+
+.mint-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.mint-page .mint-sheet .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mint-tx {
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-height: 1.2em;
+}
+
+.mint-spinner {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.35em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: mint-spin 0.8s linear infinite;
+}
+
+@keyframes mint-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mint-page textarea#advanced-text {
+  min-height: 0;
+  height: calc(6 * 1.35em + 0.8rem);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .mint-sheet {
+    grid-template-columns: 1fr;
+    row-gap: 0.3rem;
+  }
+
+  .mint-label {
+    padding-top: 0.55rem;
+  }
+
+  .mint-actions .btn,
+  .mint-advanced-line .btn,
+  .mint-image-line .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mint-spinner {
+    animation: none;
+  }
+}
