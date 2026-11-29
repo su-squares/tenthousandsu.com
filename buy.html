@@ -10,7 +10,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title }}</title>
   <link rel="icon" type="image/svg+xml" href="/assets/images/branding/logomark.svg">
-  <link rel="stylesheet" href="/assets/main.css?20261129c">
+  <link rel="stylesheet" href="/assets/main.css?20261129d">
   {% include foot.html %}
 </head>
 
@@ -81,7 +81,6 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         <div id="square-rows"></div>
       </div>
 
-      <p id="underlay-note" class="mint-aside" hidden>Personalizing uses the underlay. A Square personalized with the old method must be <a href="https://tools.tenthousandsu.com/unpersonalize.html">unpersonalized</a> first.</p>
     </div>
   </article>
 
@@ -116,7 +115,6 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     const advancedText = document.getElementById("advanced-text");
     const advancedNote = document.getElementById("advanced-note");
     const squareRows = document.getElementById("square-rows");
-    const underlayNote = document.getElementById("underlay-note");
     const squareNumbers = parseSquareNumbers(window.location.search);
 
     const mainContractAddress = "0xE9e3F9cfc1A64DFca53614a0182CFAD56c10624F";
@@ -349,7 +347,6 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     }
 
     let walletReady = Promise.resolve();
-    let ownedBeforeVisit = false;
 
     async function restoreMintedSquares() {
       try {
@@ -366,10 +363,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
             args: [BigInt(squareId)],
           });
           const ui = rowUi.get(squareId);
-          if (ui && squareIsMinted(owner, mainContractAddress)) {
-            ui.minted = true;
-            ownedBeforeVisit = true;
-          }
+          if (ui && squareIsMinted(owner, mainContractAddress)) ui.minted = true;
         } catch (error) {
           // A failed read leaves the mint button available.
         }
@@ -602,7 +596,6 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       syncButtons();
       restoreMintedSquares().finally(() => {
         ownershipKnown = true;
-        underlayNote.hidden = !ownedBeforeVisit;
         syncButtons();
       });
       connectWalletButton.addEventListener("click", async () => {

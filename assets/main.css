@@ -987,8 +987,7 @@ a:active {
 .mint-note,
 .mint-hint,
 .mint-help,
-.mint-format,
-.mint-aside {
+.mint-format {
   margin: 0;
   font-size: 0.9rem;
   line-height: 1.45;
