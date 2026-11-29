@@ -1010,6 +1010,18 @@ a:active {
   gap: 0.45rem;
 }
 
+.mint-personalize-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+}
+
+.mint-after {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
 .mint-page .mint-sheet .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;

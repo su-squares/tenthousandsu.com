@@ -10,7 +10,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title }}</title>
   <link rel="icon" type="image/svg+xml" href="/assets/images/branding/logomark.svg">
-  <link rel="stylesheet" href="/assets/main.css?20261129b">
+  <link rel="stylesheet" href="/assets/main.css?20261129c">
   {% include foot.html %}
 </head>
 
@@ -20,8 +20,8 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     <button id="connect-wallet" class="btn" type="button" hidden>Connect wallet</button>
   </header>
   <article class="lead">
-    <h1 id="headline">Mint a square</h1>
-    <p id="need-square">Go to the <a href="/">homepage</a> to select the square to mint.</p>
+    <h1 id="headline">Mint a Square</h1>
+    <p id="need-square">Go to the <a href="/">homepage</a> to select the Square to mint.</p>
     <p><em>If you have a question, please mail <a
           href="mailto:Su@TenThousandSu.com?subject=Sales%20question&body=HiSu,%20Please%20help!%20I%20have%20a%20question%20about%20Su%20Squares.">Su@TenThousandSu.com</a>.</em>
     </p>
@@ -66,12 +66,12 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
           <div class="mint-control">
             <div class="mint-advanced-line">
               <button id="toggle-advanced" class="btn" type="button">Show Advanced Options</button>
-              <p id="advanced-help" class="mint-help">Choose a different personalization for each square.</p>
+              <p id="advanced-help" class="mint-help">Choose a different personalization for each Square.</p>
             </div>
             <div id="advanced-panel" hidden>
               <textarea id="advanced-text" rows="6" spellcheck="false" aria-describedby="advanced-note advanced-format"></textarea>
               <p id="advanced-note" class="mint-note" role="status"></p>
-              <p id="advanced-format" class="mint-format">Each line is one square: square number, title, URL, and pixel data, separated by tabs. Pixel data is 0x plus 600 hex characters, for a 10×10 image. Title is 1 to 64 bytes. URL is 1 to 96 bytes. The lines must list exactly the squares in this address.</p>
+              <p id="advanced-format" class="mint-format">Each line is one Square: Square number, title, URL, and pixel data, separated by tabs. Pixel data is 0x plus 600 hex characters, for a 10×10 image. Title is 1 to 64 bytes. URL is 1 to 96 bytes.</p>
             </div>
           </div>
         </div>
@@ -79,7 +79,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         <div id="square-rows"></div>
       </div>
 
-      <p id="underlay-note" class="mint-aside" hidden>Personalizing uses the underlay. A square personalized with the old method must be <a href="https://tools.tenthousandsu.com/unpersonalize.html">unpersonalized</a> first.</p>
+      <p id="underlay-note" class="mint-aside" hidden>Personalizing uses the underlay. A Square personalized with the old method must be <a href="https://tools.tenthousandsu.com/unpersonalize.html">unpersonalized</a> first.</p>
     </div>
 
     <p>Your purchase is subject to the terms, and your understanding of, our <a href="/white-paper">white paper</a>.</p>
@@ -254,7 +254,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         ui.mintButton.disabled = busy || ui.minted || !ownershipKnown;
         ui.mintButton.title = ownershipKnown ? "" : "Checking ownership";
         ui.personalizeButton.disabled = busy || !ui.minted;
-        ui.personalizeButton.title = ui.minted ? "" : "Available after minting";
+        ui.afterMint.hidden = ui.minted;
       }
     }
 
@@ -281,12 +281,24 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       return { value: { squareId, rgbData: imagePixelsHex, title, href: url } };
     }
 
+    function showAdvancedNote(batch) {
+      advancedNote.textContent = batch.message;
+      advancedNote.classList.toggle("is-ok", batch.ok);
+      advancedNote.classList.toggle("is-bad", !batch.ok);
+    }
+
     function seedAdvanced() {
       const pixels = imagePixelsHex || lastImageHex;
       advancedText.value = squareNumbers
         .map((squareId) => `${squareId}\t${titleInput.value}\t${urlInput.value}\t${pixels}`)
         .join("\n");
-      advancedText.dispatchEvent(new Event("input"));
+      const batch = currentBatch();
+      if (batch.ok) {
+        showAdvancedNote(batch);
+        return;
+      }
+      advancedNote.textContent = "";
+      advancedNote.classList.remove("is-ok", "is-bad");
     }
 
     function setAdvancedOpen(open) {
@@ -441,15 +453,20 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         personalizeButton.textContent = "Personalize 0.001 ETH";
         personalizeButton.setAttribute("aria-label", `Personalize Square #${squareId}, 0.001 ETH`);
         personalizeButton.disabled = true;
-        personalizeButton.title = "Available after minting";
+        const afterMint = document.createElement("span");
+        afterMint.className = "mint-after";
+        afterMint.textContent = "Available after mint completes";
+        const personalizeLine = document.createElement("div");
+        personalizeLine.className = "mint-personalize-line";
+        personalizeLine.append(personalizeButton, afterMint);
         const status = document.createElement("p");
         status.className = "mint-tx";
         status.setAttribute("role", "status");
-        actions.append(mintButton, personalizeButton, status);
+        actions.append(mintButton, personalizeLine, status);
         control.append(actions);
         row.append(label, control);
         squareRows.append(row);
-        const ui = { mintButton, personalizeButton, status, minted: false, receiptHash: "" };
+        const ui = { mintButton, personalizeButton, afterMint, status, minted: false, receiptHash: "" };
         rowUi.set(squareId, ui);
         mintButton.addEventListener("click", () => {
           if (ui.minted) return;
@@ -570,10 +587,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         image.src = objectUrl;
       });
       advancedText.addEventListener("input", () => {
-        const batch = currentBatch();
-        advancedNote.textContent = batch.message;
-        advancedNote.classList.toggle("is-ok", batch.ok);
-        advancedNote.classList.toggle("is-bad", !batch.ok);
+        showAdvancedNote(currentBatch());
       });
       toggleAdvanced.addEventListener("click", () => {
         if (!advancedOpen) {

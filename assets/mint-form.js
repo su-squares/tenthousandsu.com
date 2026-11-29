@@ -6,8 +6,8 @@ export const HUE = 360;
 export const HIDE_ADVANCED_CONFIRM = "Are you sure you want to proceed? This will replace any advanced options with the simple input process.";
 
 export function mintHeadline(squareNumbers) {
-  if (squareNumbers.length === 1) return `Mint square #${squareNumbers[0]}`;
-  return `Mint ${squareNumbers.length} squares`;
+  if (squareNumbers.length === 1) return `Mint Square #${squareNumbers[0]}`;
+  return `Mint ${squareNumbers.length} Squares`;
 }
 
 export function parseSquareNumbers(search) {
@@ -223,7 +223,7 @@ export function refreshAdvancedPixels(text, previousHex, nextHex) {
 export function validateBatch(text, squareNumbers) {
   const trimmed = text.trim();
   if (!trimmed) {
-    return { ok: false, message: "Enter one line for each square." };
+    return { ok: false, message: "Enter one line for each Square." };
   }
   const lines = trimmed.split(/\r\n|\n|\r/);
   const expected = squareNumbers.map(Number);
@@ -237,14 +237,14 @@ export function validateBatch(text, squareNumbers) {
     }
     const [squareText, title, url, pixelHex] = cols;
     if (!/^[0-9]+$/.test(squareText.trim())) {
-      return { ok: false, message: `Row ${row} has an invalid square number.` };
+      return { ok: false, message: `Row ${row} has an invalid Square number.` };
     }
     const squareId = Number(squareText);
     if (!expectedSet.has(squareId)) {
-      return { ok: false, message: `Row ${row} lists square ${squareId}, which is not on this page.` };
+      return { ok: false, message: `Row ${row} lists Square ${squareId}, which is not on this page.` };
     }
     if (seen.has(squareId)) {
-      return { ok: false, message: `Row ${row} repeats square ${squareId}.` };
+      return { ok: false, message: `Row ${row} repeats Square ${squareId}.` };
     }
     const titleBytes = utf8Bytes(title);
     if (titleBytes < 1) {
@@ -272,12 +272,12 @@ export function validateBatch(text, squareNumbers) {
   }
   const missing = expected.filter((id) => !seen.has(id));
   if (missing.length) {
-    return { ok: false, message: `Missing square ${missing.join(", ")}.` };
+    return { ok: false, message: `Missing Square ${missing.join(", ")}.` };
   }
   const count = expected.length;
   return {
     ok: true,
-    message: `Ready to personalize ${count} ${count === 1 ? "square" : "squares"}.`,
+    message: `Ready to personalize ${count} ${count === 1 ? "Square" : "Squares"}.`,
     byId: seen,
   };
 }
