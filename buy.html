@@ -29,7 +29,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     <div id="mint-workspace" hidden>
       <div class="mint-sheet">
         <div class="mint-row mint-row-simple">
-          <div class="mint-label">Title</div>
+          <label class="mint-label" for="title">Title</label>
           <div class="mint-control">
             <div class="mint-inline">
               <input id="title" type="text" aria-describedby="title-count">
@@ -39,7 +39,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         </div>
 
         <div class="mint-row mint-row-simple">
-          <div class="mint-label">URL</div>
+          <label class="mint-label" for="url">URL</label>
           <div class="mint-control">
             <div class="mint-inline">
               <input id="url" type="text" placeholder="https://" aria-describedby="url-count">
@@ -62,7 +62,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         </div>
 
         <div class="mint-row">
-          <div class="mint-label">Advanced</div>
+          <label class="mint-label" for="advanced-text">Advanced</label>
           <div class="mint-control">
             <div class="mint-advanced-line">
               <button id="toggle-advanced" class="btn" type="button">Show Advanced Options</button>
@@ -90,10 +90,12 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
   <script type="module">
     import {
       HIDE_ADVANCED_CONFIRM,
+      imageIsAnimated,
       mintHeadline,
       parseSquareNumbers,
       pixelsToHex,
       randomGradient,
+      squareIsMinted,
       utf8Bytes,
       validateBatch,
     } from "/assets/mint-form.js";
@@ -119,6 +121,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     const underlayContractAddress = "0x992bDEC05cD423B73085586f7DcbbDaB953E0DCd";
     const mainContractABI = [
       { "constant": false, "inputs": [{ "name": "_nftId", "type": "uint256" }], "name": "purchase", "outputs": [], "payable": true, "stateMutability": "payable", "type": "function" },
+      { "constant": true, "inputs": [{ "name": "_tokenId", "type": "uint256" }], "name": "ownerOf", "outputs": [{ "name": "_owner", "type": "address" }], "payable": false, "stateMutability": "view", "type": "function" },
     ];
     const underlayContractABI = [
       {
@@ -143,6 +146,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     let web3modal;
     let getAccount;
     let writeContract;
+    let readContract;
     let waitForTransactionReceipt;
     const rowUi = new Map();
 
@@ -272,6 +276,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       const wagmi = WagmiCore;
       getAccount = wagmi.getAccount;
       writeContract = wagmi.writeContract;
+      readContract = wagmi.readContract;
       waitForTransactionReceipt = wagmi.waitForTransactionReceipt;
       const walletConnectProjectId = "2aca272d18deb10ff748260da5f78bfd";
       const chains = [mainnet];
@@ -306,6 +311,29 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     }
 
     let walletReady = Promise.resolve();
+
+    async function restoreMintedSquares() {
+      try {
+        await walletReady;
+      } catch (error) {
+        return;
+      }
+      await Promise.all(squareNumbers.map(async (squareId) => {
+        try {
+          const owner = await readContract(wagmiConfig, {
+            address: mainContractAddress,
+            abi: mainContractABI,
+            functionName: "ownerOf",
+            args: [BigInt(squareId)],
+          });
+          const ui = rowUi.get(squareId);
+          if (ui && squareIsMinted(owner, mainContractAddress)) ui.minted = true;
+        } catch (error) {
+          // A failed read leaves the mint button available.
+        }
+      }));
+      syncButtons();
+    }
 
     function connectThen(action) {
       walletReady.then(() => {
@@ -432,9 +460,22 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       document.getElementById("upload").addEventListener("click", () => {
         imageFile.click();
       });
-      imageFile.addEventListener("change", () => {
+      imageFile.addEventListener("change", async () => {
         const file = imageFile.files && imageFile.files[0];
         if (!file) return;
+        let bytes;
+        try {
+          bytes = new Uint8Array(await file.arrayBuffer());
+        } catch (error) {
+          imageFile.value = "";
+          alert("Unable to read that image.");
+          return;
+        }
+        if (imageIsAnimated(bytes)) {
+          imageFile.value = "";
+          alert("Image must not be animated.");
+          return;
+        }
         const image = new Image();
         const objectUrl = URL.createObjectURL(file);
         image.addEventListener("error", () => {
@@ -447,11 +488,6 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
           if (image.width !== 10 || image.height !== 10) {
             imageFile.value = "";
             alert("Image must be 10×10 pixels.");
-            return;
-          }
-          if (image.naturalWidth !== image.width || image.naturalHeight !== image.height) {
-            imageFile.value = "";
-            alert("Image must not be animated.");
             return;
           }
           const context = preview.getContext("2d", { willReadFrequently: true });
@@ -491,6 +527,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       });
       walletReady = setupWallet();
       buildRows();
+      restoreMintedSquares();
       connectWalletButton.addEventListener("click", async () => {
         try {
           await walletReady;

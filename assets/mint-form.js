@@ -41,6 +41,93 @@ export function utf8Bytes(value) {
   return new TextEncoder().encode(value).length;
 }
 
+// An unsold Square is still owned by the Su Squares contract, so ownerOf
+// succeeds. A Square is minted only when some other address owns it.
+export function squareIsMinted(owner, contractAddress) {
+  if (typeof owner !== "string" || typeof contractAddress !== "string") return false;
+  const normalized = owner.toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(normalized)) return false;
+  if (normalized === "0x0000000000000000000000000000000000000000") return false;
+  return normalized !== contractAddress.toLowerCase();
+}
+
+function gifFrameCount(bytes) {
+  if (bytes.length < 13) return 0;
+  let offset = 13;
+  if (bytes[10] & 0x80) {
+    offset += 3 * (1 << ((bytes[10] & 7) + 1));
+  }
+  let frames = 0;
+  while (offset < bytes.length) {
+    const marker = bytes[offset];
+    if (marker === 0x3b) break;
+    if (marker === 0x21) {
+      offset += 2;
+      while (offset < bytes.length && bytes[offset] !== 0) {
+        offset += bytes[offset] + 1;
+      }
+      offset += 1;
+      continue;
+    }
+    if (marker === 0x2c) {
+      frames += 1;
+      if (offset + 10 > bytes.length) break;
+      const imagePacked = bytes[offset + 9];
+      offset += 10;
+      if (imagePacked & 0x80) {
+        offset += 3 * (1 << ((imagePacked & 7) + 1));
+      }
+      offset += 1;
+      while (offset < bytes.length && bytes[offset] !== 0) {
+        offset += bytes[offset] + 1;
+      }
+      offset += 1;
+      continue;
+    }
+    break;
+  }
+  return frames;
+}
+
+function pngHasAnimationControl(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = 8;
+  while (offset + 8 <= bytes.length) {
+    const length = view.getUint32(offset);
+    const type = String.fromCharCode(
+      bytes[offset + 4],
+      bytes[offset + 5],
+      bytes[offset + 6],
+      bytes[offset + 7],
+    );
+    if (type === "acTL") return true;
+    if (type === "IDAT" || type === "IEND") return false;
+    const next = offset + 12 + length;
+    if (next <= offset || next > bytes.length) break;
+    offset = next;
+  }
+  return false;
+}
+
+// GIF and APNG can report a single 10×10 bitmap after the browser picks one
+// frame. Count the frames in the file instead of the decoded bitmap.
+export function imageIsAnimated(bytes) {
+  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (data.length >= 6 && data[0] === 0x47 && data[1] === 0x49 && data[2] === 0x46) {
+    return gifFrameCount(data) > 1;
+  }
+  if (
+    data.length >= 8 &&
+    data[0] === 0x89 &&
+    data[1] === 0x50 &&
+    data[2] === 0x4e &&
+    data[3] === 0x47
+  ) {
+    return pngHasAnimationControl(data);
+  }
+  return false;
+}
+
 export function hslToRgb(hue, saturation, lightness) {
   const wrapped = ((hue % 360) + 360) % 360;
   const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
