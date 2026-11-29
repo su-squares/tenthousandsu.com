@@ -10,7 +10,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title }}</title>
   <link rel="icon" type="image/svg+xml" href="/assets/images/branding/logomark.svg">
-  <link rel="stylesheet" href="/assets/main.css?20261128">
+  <link rel="stylesheet" href="/assets/main.css?20261129">
   {% include foot.html %}
 </head>
 
@@ -76,7 +76,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
           </div>
         </div>
 
-        <div id="square-rows" class="mint-row" style="display: contents"></div>
+        <div id="square-rows"></div>
       </div>
 
       <p class="mint-aside">Personalizing uses the underlay. A square personalized with the old method must be <a href="https://tools.tenthousandsu.com/unpersonalize.html">unpersonalized</a> first.</p>
@@ -139,6 +139,9 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     ];
 
     let imagePixelsHex = "";
+    let lastImageHex = "";
+    let imageGeneration = 0;
+    let imagePending = false;
     let advancedOpen = false;
     let busy = false;
     let queuedAction = null;
@@ -174,9 +177,26 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       context.putImageData(imageData, 0, 0);
     }
 
+    function showImage(hex) {
+      lastImageHex = hex;
+      imagePixelsHex = hex;
+      imagePending = false;
+      paintHex(hex);
+    }
+
     function rollImage() {
-      imagePixelsHex = randomGradient().hex;
-      paintHex(imagePixelsHex);
+      imageGeneration += 1;
+      showImage(randomGradient().hex);
+    }
+
+    function releaseUpload(generation) {
+      if (generation !== imageGeneration) return;
+      imagePending = false;
+      imagePixelsHex = lastImageHex;
+    }
+
+    function uploadStillCurrent(generation) {
+      return generation === imageGeneration;
     }
 
     function hexFromImageData(imageData) {
@@ -238,6 +258,7 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         if (!batch.ok) return { error: batch.message };
         return { value: batch.byId.get(squareId) };
       }
+      if (imagePending) return { error: "Wait for the image to finish loading." };
       const title = titleInput.value;
       const url = urlInput.value;
       const titleBytes = utf8Bytes(title);
@@ -390,14 +411,17 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         mintButton.className = "btn mint-one";
         mintButton.type = "button";
         mintButton.textContent = "Mint 0.5 ETH";
+        mintButton.setAttribute("aria-label", `Mint Square #${squareId}, 0.5 ETH`);
         const personalizeButton = document.createElement("button");
         personalizeButton.className = "btn personalize-one";
         personalizeButton.type = "button";
         personalizeButton.textContent = "Personalize 0.001 ETH";
+        personalizeButton.setAttribute("aria-label", `Personalize Square #${squareId}, 0.001 ETH`);
         personalizeButton.disabled = true;
         personalizeButton.title = "Available after minting";
         const status = document.createElement("p");
         status.className = "mint-tx";
+        status.setAttribute("role", "status");
         actions.append(mintButton, personalizeButton, status);
         control.append(actions);
         row.append(label, control);
@@ -463,15 +487,21 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       imageFile.addEventListener("change", async () => {
         const file = imageFile.files && imageFile.files[0];
         if (!file) return;
+        const generation = ++imageGeneration;
+        imagePending = true;
+        imagePixelsHex = "";
         let bytes;
         try {
           bytes = new Uint8Array(await file.arrayBuffer());
         } catch (error) {
+          releaseUpload(generation);
           imageFile.value = "";
           alert("Unable to read that image.");
           return;
         }
+        if (!uploadStillCurrent(generation)) return;
         if (imageIsAnimated(bytes)) {
+          releaseUpload(generation);
           imageFile.value = "";
           alert("Image must not be animated.");
           return;
@@ -480,12 +510,16 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
         const objectUrl = URL.createObjectURL(file);
         image.addEventListener("error", () => {
           URL.revokeObjectURL(objectUrl);
+          if (!uploadStillCurrent(generation)) return;
+          releaseUpload(generation);
           imageFile.value = "";
           alert("Unable to read that image.");
         });
         image.addEventListener("load", () => {
           URL.revokeObjectURL(objectUrl);
+          if (!uploadStillCurrent(generation)) return;
           if (image.width !== 10 || image.height !== 10) {
+            releaseUpload(generation);
             imageFile.value = "";
             alert("Image must be 10×10 pixels.");
             return;
@@ -498,12 +532,12 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
             read = hexFromImageData(context.getImageData(0, 0, 10, 10));
           } catch (error) {
             imageFile.value = "";
-            rollImage();
+            if (generation === imageGeneration) rollImage();
             alert("Unable to read that image.");
             return;
           }
-          imagePixelsHex = read.hex;
-          paintHex(imagePixelsHex);
+          if (generation !== imageGeneration) return;
+          showImage(read.hex);
           if (read.alphaWarning) {
             alert("Your image included transparency. Su Squares does not support transparency, so those pixels were mixed onto white.");
           }

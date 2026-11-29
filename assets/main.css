@@ -908,17 +908,19 @@ a:active {
   gap: 0.75rem;
 }
 
-.mint-sheet {
-  display: grid;
-  grid-template-columns: minmax(13ch, 3fr) minmax(0, 9fr);
-  column-gap: 1rem;
-  row-gap: 0.75rem;
-  align-items: start;
+.mint-sheet,
+#square-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   width: 100%;
 }
 
 .mint-row {
-  display: contents;
+  display: grid;
+  grid-template-columns: minmax(13ch, 3fr) minmax(0, 9fr);
+  column-gap: 1rem;
+  align-items: start;
 }
 
 .mint-row[hidden] {
@@ -1032,7 +1034,7 @@ a:active {
 }
 
 @media (max-width: 640px) {
-  .mint-sheet {
+  .mint-row {
     grid-template-columns: 1fr;
     row-gap: 0.3rem;
   }
