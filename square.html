@@ -20,7 +20,6 @@ title: "Su Squares, cute squares you own and personalize"
       The first ERC-721 NFT
     </span>
     <a class="btn" href="/white-paper">About us</a>
-    <a class="btn" id="mint-link" href="/buy">Mint</a>
     <a class="btn" id="personalize-link" href="/personalize">Personalize</a>
     <a class="btn" target="_blank" href="https://x.com/susquares">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-twitter-x"
@@ -60,7 +59,7 @@ title: "Su Squares, cute squares you own and personalize"
     </p>
 
     <p id="mint-this-square" class="square-mint-cta" hidden>
-      <a class="btn" id="mint-this-square-link" href="/buy">Mint this Square</a>
+      To mint this Square, go to the <a href="/">homepage</a> and click it.
     </p>
 
     <div class="square-location-section">
@@ -99,10 +98,8 @@ title: "Su Squares, cute squares you own and personalize"
     const elEmojifiedUnavailable = document.getElementById('emojified-unavailable');
     const elCopyEmojified = document.getElementById('copy-emojified');
     const elPersonalizeLink = document.getElementById('personalize-link');
-    const elMintLink = document.getElementById('mint-link');
     const elEmojifiedSection = document.getElementById('emojified-section');
     const elMintThisSquare = document.getElementById('mint-this-square');
-    const elMintThisSquareLink = document.getElementById('mint-this-square-link');
     const elPersonalizeThisSquare = document.getElementById('personalize-this-square');
     const elPersonalizeThisSquareLink = document.getElementById('personalize-this-square-link');
     const elOwnerDisclaimer = document.getElementById('owner-disclaimer');
@@ -257,7 +254,6 @@ title: "Su Squares, cute squares you own and personalize"
         elTitle.innerText = 'Not personalized';
         elLink.innerText = 'Not personalized';
         elPersonalizeLink.href = '/personalize';
-        elMintLink.href = '/buy';
         elEmojifiedSection.hidden = true;
         elMintThisSquare.hidden = true;
         elPersonalizeThisSquare.hidden = true;
@@ -311,16 +307,12 @@ title: "Su Squares, cute squares you own and personalize"
         elEmojifiedSection.hidden = true;
         showEmojified('');
         elMintThisSquare.hidden = false;
-        elMintThisSquareLink.href = '/buy?square=' + squareNumber;
-        elMintThisSquareLink.textContent = 'Mint Square #' + squareNumber;
-        elMintLink.href = '/buy?square=' + squareNumber;
         return;
       }
 
       elMetadata.hidden = false;
       elMintThisSquare.hidden = true;
       elEmojifiedSection.hidden = false;
-      elMintLink.href = '/buy';
       if (!canvasPixelsAvailable) {
         showCanvasUnavailable();
         return;
