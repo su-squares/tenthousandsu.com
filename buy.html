@@ -303,12 +303,11 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
     }
 
     async function setupWallet() {
-      window.process = { env: { NODE_ENV: "development" } };
-      const { Web3modal, WagmiCore, Chains } = await import(
-        "https://cdn.jsdelivr.net/npm/@web3modal/cdn@5.1.11/dist/wagmi.js"
+      // Reown AppKit, loaded from their CDN build. Same role as the old Web3Modal bundle.
+      const { createAppKit, WagmiAdapter, WagmiCore, networks } = await import(
+        "https://cdn.jsdelivr.net/npm/@reown/appkit-cdn@1.8.24/dist/appkit.js"
       );
-      const { createWeb3Modal, defaultWagmiConfig } = Web3modal;
-      const { mainnet } = Chains;
+      const { mainnet } = networks;
       const wagmi = WagmiCore;
       getAccount = wagmi.getAccount;
       writeContract = wagmi.writeContract;
@@ -316,21 +315,40 @@ description: "Mint a Su Square for 0.5 ETH and personalize it for 0.001 ETH."
       waitForTransactionReceipt = wagmi.waitForTransactionReceipt;
       const walletConnectProjectId = "2aca272d18deb10ff748260da5f78bfd";
       const chains = [mainnet];
-      wagmiConfig = defaultWagmiConfig({
-        chains,
-        projectId: walletConnectProjectId,
-        metadata: {
-          name: "Su Squares",
-          description: "Own a piece of the Ethereum blockchain",
-          url: "https://tenthousandsu.com",
-          icons: ["https://tenthousandsu.com/assets/images/branding/logo-su-squares.svg"]
+      const metadata = {
+        name: "Su Squares",
+        description: "Own a piece of the Ethereum blockchain",
+        url: "https://TenThousandSu.com",
+        icons: ["https://TenThousandSu.com/assets/images/branding/logo-su-squares.svg"]
+      };
+      const wagmiAdapter = new WagmiAdapter({
+        networks: chains,
+        projectId: walletConnectProjectId
+      });
+      wagmiConfig = wagmiAdapter.wagmiConfig;
+      // WalletConnect's connector shows up after the first paint. Reconnect again then,
+      // which is the pattern in Reown's HTML CDN example.
+      wagmi.watchConnectors(wagmiConfig, {
+        onChange(connectors) {
+          if (connectors.length > 4) {
+            wagmi.reconnect(wagmiConfig);
+          }
         }
       });
       wagmi.reconnect(wagmiConfig);
-      web3modal = createWeb3Modal({
-        wagmiConfig,
+      web3modal = createAppKit({
+        adapters: [wagmiAdapter],
+        networks: chains,
         projectId: walletConnectProjectId,
-        chains
+        metadata,
+        themeMode: "dark",
+        features: {
+          analytics: false,
+          email: false,
+          socials: false,
+          swaps: false,
+          onramp: false
+        }
       });
       wagmi.watchAccount(wagmiConfig, {
         onChange: (account) => {
