@@ -253,17 +253,32 @@ title: "Su Squares, cute squares you own and personalize"
     let scrollAfterGesture = false;
     let scrollAnimation = 0;
 
+    function stopGradualScroll() {
+      cancelAnimationFrame(scrollAnimation);
+    }
+
     function scrollToTopGradually() {
       const start = window.scrollY;
       if (start <= 0) return;
-      cancelAnimationFrame(scrollAnimation);
+      stopGradualScroll();
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         window.scrollTo(0, 0);
         return;
       }
       const duration = 900;
-      const began = performance.now();
+      let began = performance.now();
+      let pausedAt = 0;
       function frame(now) {
+        // Hold the page still while the pointer is down, then continue the same scroll.
+        if (drag) {
+          if (!pausedAt) pausedAt = now;
+          scrollAnimation = requestAnimationFrame(frame);
+          return;
+        }
+        if (pausedAt) {
+          began += now - pausedAt;
+          pausedAt = 0;
+        }
         const t = Math.min(1, (now - began) / duration);
         const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         window.scrollTo(0, Math.round(start * (1 - eased)));
@@ -275,6 +290,7 @@ title: "Su Squares, cute squares you own and personalize"
     function clearSelection() {
       drag = null;
       scrollAfterGesture = false;
+      stopGradualScroll();
       selectedSquares.length = 0;
       document.getElementById("selected-squares").replaceChildren();
       updateMintControls();
@@ -406,6 +422,15 @@ title: "Su Squares, cute squares you own and personalize"
       }
       endDrag();
     });
+
+    // A release outside the map, or a lost capture, must not leave a drag running.
+    function endDragIfActive() {
+      if (!drag) return;
+      endDrag();
+    }
+    window.addEventListener("pointerup", endDragIfActive);
+    window.addEventListener("pointercancel", endDragIfActive);
+    theImage.addEventListener("lostpointercapture", endDragIfActive);
 
     theImage.addEventListener("dragstart", (e) => {
       e.preventDefault();
