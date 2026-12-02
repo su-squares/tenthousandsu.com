@@ -337,8 +337,9 @@ a:active {
   grid-area: 1 / 1;
 }
 
-.mint-actions {
+.home-mint-actions {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   gap: 0.75rem;
   justify-self: start;
@@ -349,7 +350,7 @@ a:active {
   visibility: hidden;
 }
 
-.mint-prompt:not(.is-minting) .mint-actions {
+.mint-prompt:not(.is-minting) .home-mint-actions {
   visibility: hidden;
 }
 
@@ -374,7 +375,7 @@ a:active {
 
 @media (prefers-reduced-motion: reduce) {
   .map-selected,
-  #mint-selected {
+  .mint-prompt.is-minting #mint-selected {
     animation: none;
   }
 }
@@ -1142,6 +1143,10 @@ a:active {
   .mint-advanced-line .btn,
   .mint-image-line .btn {
     width: 100%;
+  }
+
+  .home-mint-actions .btn {
+    width: auto;
   }
 }
 
