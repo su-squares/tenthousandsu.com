@@ -99,6 +99,10 @@ title: "Su Squares, cute squares you own and personalize"
         squarePersonalizations = personalizations; /* [title, href] or null */
         squareExtra = extra; /* [mintedBlock, updatedBlock, mainIsPersonalized, version */
         squaresReady = true;
+        // A highlight shown while the files were loading still has the loading tooltip and no link.
+        if (document.getElementById("tooltip").style.display === "block") {
+          setPosition(positionSquareNumber);
+        }
 
         // Start fence animation
         lightUpFence(new Set([1]));
