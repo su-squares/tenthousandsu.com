@@ -290,6 +290,9 @@ a:active {
   height: 100%;
   display: block;
   image-rendering: pixelated;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .map-position {
@@ -307,6 +310,73 @@ a:active {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.map-selected-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.map-selected {
+  position: absolute;
+  width: 1%;
+  height: 1%;
+  background: #ffd700;
+  transform-origin: center;
+  animation: selection-pulse 0.9s ease-in-out infinite;
+  animation-delay: var(--pulse-delay, 0ms);
+}
+
+.mint-prompt {
+  display: grid;
+}
+
+.mint-prompt > * {
+  grid-area: 1 / 1;
+}
+
+.mint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-self: start;
+  align-self: start;
+}
+
+.mint-prompt.is-minting #mint-instructions {
+  visibility: hidden;
+}
+
+.mint-prompt:not(.is-minting) .mint-actions {
+  visibility: hidden;
+}
+
+#mint-selected {
+  white-space: nowrap;
+}
+
+.mint-prompt.is-minting #mint-selected {
+  transform-origin: left center;
+  animation: mint-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes selection-pulse {
+  0%, 100% { opacity: 0.95; transform: scale(1); }
+  50% { opacity: 0.25; transform: scale(0.72); }
+}
+
+@keyframes mint-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-selected,
+  #mint-selected {
+    animation: none;
+  }
 }
 
 .newly-feed {
