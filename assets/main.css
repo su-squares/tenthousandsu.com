@@ -295,6 +295,13 @@ a:active {
   -webkit-user-drag: none;
 }
 
+/* A finger on a phone pans and pinches with the browser. A mouse drag still selects. */
+@media (pointer: coarse) {
+  .map-image {
+    touch-action: manipulation;
+  }
+}
+
 .map-position {
   background: pink;
   opacity: 0.8;

@@ -9,7 +9,7 @@ title: "Su Squares, cute squares you own and personalize"
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title }}</title>
   <link rel="icon" type="image/svg+xml" href="/assets/images/branding/logomark.svg">
-  <link rel="stylesheet" href="/assets/main.css?20261202b">
+  <link rel="stylesheet" href="/assets/main.css?20261202c">
   {% include foot.html %}
 </head>
 
@@ -334,16 +334,46 @@ title: "Su Squares, cute squares you own and personalize"
     // A drag keeps the action of the Square where the pointer went down.
     // Starting on an available Square lights every available Square the pointer crosses.
     // Starting on a lit Square removes the light from every lit Square it crosses.
+    // A phone finger is different: a tap selects one Square, and a drag or pinch stays with the browser.
+    const TOUCH_TAP_SLOP = 10;
     let drag = null;
+    let touchTap = null;
     let swallowClick = false;
+
+    function phoneTouch(e) {
+      return e.pointerType === "touch" && window.matchMedia("(pointer: coarse)").matches;
+    }
+
+    function finishTouchTap(e) {
+      if (!touchTap || e.pointerId !== touchTap.pointerId) return;
+      const tap = touchTap;
+      touchTap = null;
+      if (tap.moved || tap.squareNumber == null) return;
+      if (!isAvailable(tap.squareNumber)) {
+        if (selectedSquares.length > 0) {
+          swallowClick = true;
+          setTimeout(() => {
+            swallowClick = false;
+          }, 0);
+        }
+        return;
+      }
+      swallowClick = true;
+      selectSquare(tap.squareNumber);
+      setTimeout(() => {
+        swallowClick = false;
+      }, 0);
+    }
 
     function paintSquare(squareNumber) {
       if (!drag || drag.seen.has(squareNumber)) return;
       drag.seen.add(squareNumber);
+      if (isAvailable(squareNumber)) {
+        if (drag.mode === "paint") lightSquare(squareNumber);
+        else unlightSquare(squareNumber);
+      }
+      // The tooltip reads the selection, so it has to be written after the change.
       setPosition(squareNumber);
-      if (!isAvailable(squareNumber)) return;
-      if (drag.mode === "paint") lightSquare(squareNumber);
-      else unlightSquare(squareNumber);
     }
 
     function paintSegment(x0, y0, x1, y1) {
@@ -360,11 +390,19 @@ title: "Su Squares, cute squares you own and personalize"
     theImage.draggable = false;
 
     theImage.addEventListener("pointermove", (e) => {
+      if (phoneTouch(e)) {
+        if (touchTap && e.pointerId === touchTap.pointerId) {
+          const distance = Math.hypot(e.clientX - touchTap.x, e.clientY - touchTap.y);
+          if (distance > TOUCH_TAP_SLOP) touchTap.moved = true;
+        }
+        return;
+      }
       if (!drag) {
         const squareNumber = squareFromClient(e.clientX, e.clientY);
         if (squareNumber != null) setPosition(squareNumber);
         return;
       }
+      if (e.pointerId !== drag.pointerId) return;
       paintSegment(drag.x, drag.y, e.clientX, e.clientY);
       drag.x = e.clientX;
       drag.y = e.clientY;
@@ -372,6 +410,27 @@ title: "Su Squares, cute squares you own and personalize"
 
     theImage.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
+      if (phoneTouch(e)) {
+        // A second finger means a pinch. The browser keeps that gesture.
+        if (touchTap) {
+          touchTap.moved = true;
+          return;
+        }
+        touchTap = {
+          pointerId: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          squareNumber: squareFromClient(e.clientX, e.clientY),
+          moved: false,
+        };
+        return;
+      }
+      // A second finger must not start another paint or erase over the one in progress.
+      if (drag) {
+        e.preventDefault();
+        swallowClick = true;
+        return;
+      }
       const squareNumber = squareFromClient(e.clientX, e.clientY);
       if (squareNumber == null) return;
       setPosition(squareNumber);
@@ -389,6 +448,7 @@ title: "Su Squares, cute squares you own and personalize"
         seen: new Set(),
         x: e.clientX,
         y: e.clientY,
+        pointerId: e.pointerId,
       };
       try {
         theImage.setPointerCapture(e.pointerId);
@@ -410,26 +470,44 @@ title: "Su Squares, cute squares you own and personalize"
       }, 0);
     }
 
-    theImage.addEventListener("pointerup", () => {
-      if (!drag) return;
+    theImage.addEventListener("pointerup", (e) => {
+      if (phoneTouch(e)) {
+        finishTouchTap(e);
+        return;
+      }
+      if (!drag || e.pointerId !== drag.pointerId) return;
       endDrag();
     });
 
-    theImage.addEventListener("pointercancel", () => {
-      if (!drag && !scrollAfterGesture) {
-        swallowClick = false;
+    theImage.addEventListener("pointercancel", (e) => {
+      if (phoneTouch(e)) {
+        if (touchTap && e.pointerId === touchTap.pointerId) touchTap = null;
+        return;
+      }
+      if (!drag || e.pointerId !== drag.pointerId) {
+        if (!drag && !scrollAfterGesture) swallowClick = false;
         return;
       }
       endDrag();
     });
 
     // A release outside the map, or a lost capture, must not leave a drag running.
-    function endDragIfActive() {
-      if (!drag) return;
+    function endDragIfActive(e) {
+      if (phoneTouch(e)) {
+        finishTouchTap(e);
+        return;
+      }
+      if (!drag || e.pointerId !== drag.pointerId) return;
       endDrag();
     }
     window.addEventListener("pointerup", endDragIfActive);
-    window.addEventListener("pointercancel", endDragIfActive);
+    window.addEventListener("pointercancel", (e) => {
+      if (phoneTouch(e)) {
+        if (touchTap && e.pointerId === touchTap.pointerId) touchTap = null;
+        return;
+      }
+      endDragIfActive(e);
+    });
     theImage.addEventListener("lostpointercapture", endDragIfActive);
 
     theImage.addEventListener("dragstart", (e) => {
