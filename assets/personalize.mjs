@@ -171,7 +171,7 @@ async function start() {
   const { reconnect, getAccount, watchAccount, watchConnectors, readContract, writeContract, waitForTransactionReceipt } = WagmiCore;
   const projectId = "2aca272d18deb10ff748260da5f78bfd";
   const chains = [mainnet];
-  const metadata = {
+  const walletMetadata = {
     name: "Su Squares",
     description: "Own a piece of the Ethereum blockchain",
     url: "https://TenThousandSu.com",
@@ -190,7 +190,7 @@ async function start() {
     adapters: [wagmiAdapter],
     networks: chains,
     projectId,
-    metadata,
+    metadata: walletMetadata,
     themeMode: "dark",
     features: { analytics: false, email: false, socials: false, swaps: false, onramp: false }
   });
