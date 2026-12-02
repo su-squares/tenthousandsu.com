@@ -349,6 +349,8 @@ title: "Su Squares, cute squares you own and personalize"
       const tap = touchTap;
       touchTap = null;
       if (tap.moved || tap.squareNumber == null) return;
+      // The click that follows uses the map link. Point it at this Square first.
+      setPosition(tap.squareNumber);
       if (!isAvailable(tap.squareNumber)) {
         if (selectedSquares.length > 0) {
           swallowClick = true;
